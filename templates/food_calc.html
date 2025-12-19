@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block title %}食物热量计算 - 篮球队系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 选项卡样式优化 */
+    .tab-container {
+        display: flex;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 2rem;
+    }
+
+    .tab-btn {
+        padding: 1rem 2rem;
+        cursor: pointer;
+        border: none;
+        background: none;
+        font-weight: 500;
+        position: relative;
+        transition: all 0.3s ease;
+        color: #6c757d;
+    }
+
+    .tab-btn.active {
+        color: #0d6efd;
+    }
+
+    .tab-btn.active::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background-color: #0d6efd;
+        border-radius: 3px 3px 0 0;
+    }
+
+    .tab-btn:hover {
+        color: #0d6efd;
+        background-color: #f8f9fa;
+    }
+
+    /* 摄像头容器优化 */
+    .camera-wrapper {
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #eee;
+        margin-bottom: 1rem;
+    }
+
+    /* 结果卡片优化 */
+    .result-card {
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        padding: 2rem;
+        margin-top: 2rem;
+        display: none;
+        background-color: #fff;
+    }
+
+    /* 加载样式优化 */
+    .loading-container {
+        display: none;
+        text-align: center;
+        padding: 3rem 0;
+    }
+
+    .loading-container p {
+        margin-top: 1rem;
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    /* 图片预览优化 */
+    .img-preview {
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #eee;
+        transition: transform 0.3s ease;
+    }
+
+    .img-preview:hover {
+        transform: scale(1.02);
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+        .tab-btn {
+            padding: 0.8rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        .result-card {
+            padding: 1.5rem;
+        }
+
+        .img-preview {
+            margin-bottom: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <!-- 面包屑导航 -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">首页</a></li>
+            <li class="breadcrumb-item active" aria-current="page">食物热量计算</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            <i class="bi bi-egg-fried text-primary"></i> 食物热量计算
+        </h2>
+        <a href="/food-records" class="btn btn-outline-primary">
+            <i class="bi bi-list-check"></i> 查看食物记录
+        </a>
+    </div>
+
+    <!-- 选项卡 -->
+    <div class="tab-container">
+        <button class="tab-btn active" id="tab-upload" onclick="switchToUpload()">
+            <i class="bi bi-upload"></i> 上传图片
+        </button>
+        <button class="tab-btn" id="tab-camera" onclick="initCamera()">
+            <i class="bi bi-camera"></i> 拍照识别
+        </button>
+    </div>
+
+    <!-- 上传图片容器 -->
+    <div id="upload-container" class="card p-5">
+        <div class="mb-4">
+            <label class="form-label h6">选择食物图片</label>
+            <div class="input-group">
+                <input type="file" class="form-control" id="food-file" accept="image/*">
+                <button class="btn btn-primary" type="button" id="upload-btn" onclick="uploadFood()">
+                    <i class="bi bi-search"></i> 识别食物
+                </button>
+            </div>
+            <div class="form-text mt-2 text-muted">
+                支持PNG、JPG、JPEG、GIF格式，最大10MB
+            </div>
+        </div>
+    </div>
+
+    <!-- 摄像头容器 -->
+    <div id="camera-container" class="d-none">
+        <div class="card p-5">
+            <div class="camera-wrapper mx-auto" style="max-width: 600px;">
+                <video id="camera-video" width="100%"></video>
+                <canvas id="camera-canvas" style="display: none;"></canvas>
+            </div>
+            <div class="d-flex justify-content-center gap-3 mt-4">
+                <button class="btn btn-primary" onclick="takePhoto()">
+                    <i class="bi bi-camera-fill"></i> 拍照
+                </button>
+                <button class="btn btn-secondary" onclick="closeCamera()">
+                    <i class="bi bi-x"></i> 关闭摄像头
+                </button>
+            </div>
+            <div class="mt-4 text-center">
+                <img id="photo-result" class="img-preview mx-auto d-none" style="max-width: 600px; width: 100%;" alt="拍照预览">
+                <button id="recognize-photo-btn" class="btn btn-primary mt-3 d-none" onclick="recognizePhoto()">
+                    <i class="bi bi-search"></i> 识别照片
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载中 -->
+    <div id="loading" class="loading-container">
+        <div class="loader"></div>
+        <p>正在识别食物，请稍候...</p>
+    </div>
+
+    <!-- 识别结果 -->
+    <div class="result-card" id="result-card">
+        <h4 class="mb-4 pb-2 border-bottom">
+            <i class="bi bi-card-checklist text-primary"></i> 识别结果（可手动修正）
+        </h4>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <img id="result-image" class="img-preview img-fluid" alt="食物图片">
+            </div>
+            <div class="col-md-8">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label h6">食物名称</label>
+                        <select class="form-select mb-2" id="food-name-select">
+                            <option value="">请选择食物</option>
+                            {% for food in food_list %}
+                            <option value="{{ food }}">{{ food }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" class="form-control" id="food-name-input" placeholder="或手动输入食物名称">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label h6">重量（克）</label>
+                        <input type="number" class="form-control" id="food-weight-input" min="1" step="0.1" placeholder="请输入食物重量">
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 30%;" class="text-start">热量</th>
+                                    <td class="text-start" id="result-calories"></td>
+                                </tr>
+                                <tr>
+                                    <th class="text-start">每100克热量</th>
+                                    <td class="text-start" id="result-calorie-per-100g"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary" onclick="updateFoodInfo()">
+                        <i class="bi bi-arrow-clockwise"></i> 更新信息
+                    </button>
+                    <button class="btn btn-success" id="save-btn" onclick="saveFoodRecord()">
+                        <i class="bi bi-save"></i> 保存记录
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/camera.js"></script>
+    <script>
+        let currentResult = null;
+
+        // 上传食物图片
+        function uploadFood() {
+            const fileInput = document.getElementById('food-file');
+            const file = fileInput.files[0];
+            if (!file) {
+                alert('请选择要上传的食物图片！');
+                return;
+            }
+
+            // 显示加载动画
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+
+            const formData = new FormData();
+            formData.append('food_image', file);
+
+            fetch('/food/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                if (data.status === 'success') {
+                    showResult(data.data);
+                } else {
+                    alert('识别失败：' + data.msg);
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                alert('上传失败：' + error.message);
+            });
+        }
+
+        // 显示识别结果
+        function showResult(data) {
+            currentResult = data;
+            const resultCard = document.getElementById('result-card');
+            document.getElementById('result-image').src = data.image_path;
+            document.getElementById('food-name-select').value = data.food_name;
+            document.getElementById('food-name-input').value = data.food_name;
+            document.getElementById('food-weight-input').value = data.weight;
+            document.getElementById('result-calories').textContent = data.calories.toFixed(2) + ' 千卡';
+            document.getElementById('result-calorie-per-100g').textContent = data.calorie_per_100g + ' 千卡/100克';
+            resultCard.style.display = 'block';
+            // 平滑滚动到结果区域
+            resultCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 手动更新食物信息
+        function updateFoodInfo() {
+            const foodName = document.getElementById('food-name-input').value || document.getElementById('food-name-select').value;
+            const weight = parseFloat(document.getElementById('food-weight-input').value);
+
+            if (!foodName || isNaN(weight) || weight <= 0) {
+                alert('请输入有效的食物名称和重量！');
+                return;
+            }
+
+            fetch('/food/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    food_name: foodName,
+                    weight: weight,
+                    image_path: currentResult.image_path
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentResult = data.data;
+                    document.getElementById('result-calories').textContent = data.data.calories.toFixed(2) + ' 千卡';
+                    document.getElementById('result-calorie-per-100g').textContent = data.data.calorie_per_100g + ' 千卡/100克';
+                    alert('信息更新成功！');
+                } else {
+                    alert('更新失败：' + data.msg);
+                }
+            })
+            .catch(error => {
+                alert('更新失败：' + error.message);
+            });
+        }
+
+        // 保存食物记录
+        function saveFoodRecord() {
+            if (!currentResult) {
+                alert('暂无识别结果，请先上传/拍照识别食物！');
+                return;
+            }
+
+            const foodName = document.getElementById('food-name-input').value || document.getElementById('food-name-select').value;
+            const calories = currentResult.calories;
+            const weight = currentResult.weight;
+            const imagePath = currentResult.image_path;
+
+            fetch('/food/save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    food_name: foodName,
+                    calories: calories,
+                    weight: weight,
+                    image_path: imagePath
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('记录保存成功！');
+                    window.location.href = '/food-records';
+                } else {
+                    alert('保存失败：' + data.msg);
+                }
+            })
+            .catch(error => {
+                alert('保存失败：' + error.message);
+            });
+        }
+    </script>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}训练记录 - 篮球队系统{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 表单验证
+    document.addEventListener('DOMContentLoaded', function() {
+        const addForm = document.getElementById('add-record-form');
+        addForm.addEventListener('submit', function(e) {
+            const score = document.getElementById('score').value;
+            if (score < 1 || score > 10) {
+                e.preventDefault();
+                alert('评分必须是1-10之间的整数！');
+            }
+        });
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-journal-text"></i> 训练记录</h2>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+            <i class="bi bi-plus"></i> 添加记录
+        </button>
+    </div>
+
+    <!-- 训练记录列表 -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>球员</th>
+                            <th>训练计划</th>
+                            <th>训练评分</th>
+                            <th>备注</th>
+                            <th>记录时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr>
+                            <td>{{ record.player.name }} ({{ record.player.number }})</td>
+                            <td>
+                                {% if record.training_plan %}
+                                    {{ record.training_plan.title }} ({{ record.training_plan.plan_date }})
+                                {% else %}
+                                    <span class="text-muted">无关联计划</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.score >= 8 %}
+                                    <span class="badge bg-success">{{ record.score }}</span>
+                                {% elif record.score >= 5 %}
+                                    <span class="badge bg-warning">{{ record.score }}</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{{ record.score }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.notes %}
+                                    {{ record.notes|truncate(20) }}
+                                {% else %}
+                                    <span class="text-muted">无备注</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ record.record_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <a href="/record/delete/{{ record.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定删除这条训练记录吗？')">
+                                    <i class="bi bi-trash"></i> 删除
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">暂无训练记录数据</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加记录模态框 -->
+    <div class="modal fade" id="addRecordModal" tabindex="-1" aria-labelledby="addRecordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addRecordModalLabel"><i class="bi bi-journal-plus"></i> 添加训练记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="add-record-form" action="/record/add" method="post">
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">球员 <span class="text-danger">*</span></label>
+                                <select class="form-select" name="player_id" required>
+                                    {% for player in players %}
+                                    <option value="{{ player.id }}">{{ player.name }} ({{ player.number }}) - {{ player.position }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">训练计划</label>
+                                <select class="form-select" name="plan_id">
+                                    <option value="">无关联计划</option>
+                                    {% for plan in plans %}
+                                    <option value="{{ plan.id }}">{{ plan.title }} ({{ plan.plan_date }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">训练评分（1-10）<span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="score" id="score" min="1" max="10" value="7" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">训练备注</label>
+                            <textarea class="form-control" name="notes" rows="3" placeholder="请输入训练表现、问题、改进建议等"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}

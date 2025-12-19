@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}{{ plan.title }} - 计划详情{% endblock %}
+
+{% block content %}
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/plans">训练计划</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ plan.title }} 详情</li>
+        </ol>
+    </nav>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-list-check"></i> 训练计划信息
+            </h5>
+            <a href="/plans" class="btn btn-sm btn-outline-primary">返回列表</a>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-12">
+                    <h3>{{ plan.title }}</h3>
+                    <p class="text-muted mb-4">
+                        创建时间：{{ plan

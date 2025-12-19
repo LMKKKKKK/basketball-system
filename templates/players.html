@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}球员管理 - 篮球队系统{% endblock %}
+
+{% block extra_js %}
+<script>
+    function editPlayer(id, name, number, position, age, height, weight, avatar) {
+        document.getElementById('edit-player-id').value = id;
+        document.getElementById('edit-name').value = name;
+        document.getElementById('edit-number').value = number;
+        document.getElementById('edit-position').value = position;
+        document.getElementById('edit-age').value = age;
+        document.getElementById('edit-height').value = height;
+        document.getElementById('edit-weight').value = weight;
+        document.getElementById('edit-avatar-filename').value = avatar || '';
+        
+        const avatarPreview = document.getElementById('edit-avatar-preview');
+        if (avatar) {
+            avatarPreview.src = `/uploads/players/${avatar}`;
+        } else {
+            avatarPreview.src = `https://via.placeholder.com/100?text=${name[0]}`;
+        }
+        
+        // 更新表单提交地址
+        document.getElementById('edit-player-form').action = `/player/edit/${id}`;
+        new bootstrap.Modal(document.getElementById('editPlayerModal')).show();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // 表单验证
+        const addForm = document.getElementById('add-player-form');
+        addForm.addEventListener('submit', function(e) {
+            const number = document.getElementById('number').value;
+            if (number < 0 || number > 99) {
+                e.preventDefault();
+                alert('球衣号必须是0-99之间的整数！');
+            }
+        });
+
+        const editForm = document.getElementById('edit-player-form');
+        editForm.addEventListener('submit', function(e) {
+            const number = document.getElementById('edit-number').value;
+            if (number < 0 || number > 99) {
+                e.preventDefault();
+                alert('球衣号必须是0-99之间的整数！');
+            }
+        });
+
+        // 图片上传（添加球员）
+        document.getElementById('add-avatar').addEventListener('change', function(e) {
+            uploadAvatar(e.target.files[0], 'add');
+        });
+
+        // 图片上传（编辑球员）
+        document.getElementById('edit-avatar').addEventListener('change', function(e) {
+            uploadAvatar(e.target.files[0], 'edit');
+        });
+
+        // 图片上传通用函数
+        function uploadAvatar(file, type) {
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('avatar', file);
+            formData.append('player_id', type === 'edit' ? document.getElementById('edit-player-id').value : 'new');
+
+            fetch('/player/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const previewId = type === 'add' ? 'add-avatar-preview' : 'edit-avatar-preview';
+                    const filenameId = type === 'add' ? 'add-avatar-filename' : 'edit-avatar-filename';
+                    
+                    document.getElementById(previewId).src = `/uploads/players/${data.filename}`;
+                    document.getElementById(filenameId).value = data.filename;
+                    alert('图片上传成功！');
+                } else {
+                    alert(`图片上传失败：${data.msg}`);
+                }
+            })
+            .catch(error => {
+                alert('图片上传异常：' + error);
+            });
+        }
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-people"></i> 球员管理</h2>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPlayerModal">
+            <i class="bi bi-plus"></i> 添加球员
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>头像</th>
+                            <th>球衣号</th>
+                            <th>姓名</th>
+                            <th>位置</th>
+                            <th>年龄</th>
+                            <th>身高(m)</th>
+                            <th>体重(kg)</th>
+                            <th>训练次数</th>
+                            <th>平均评分</th>
+                            <th>加入时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for player in players %}
+                        <tr>
+                            <td><img src="{{ player.avatar_url }}" width="50" height="50" class="rounded-circle"></td>
+                            <td>{{ player.number }}</td>
+                            <td>{{ player.name }}</td>
+                            <td>{{ player.position }}</td>
+                            <td>{{ player.age }}</td>
+                            <td>{{ player.height }}</td>
+                            <td>{{ player.weight }}</td>
+                            <td>{{ player.training_count }}</td>
+                            <td>
+                                {% if player.average_score > 0 %}
+                                    <span class="badge bg-primary">{{ player.average_score }}</span>
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ player.join_date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <a href="/player/{{ player.id }}" class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="bi bi-eye"></i> 详情
+                                </a>
+                                <button class="btn btn-sm btn-outline-warning me-1" onclick="editPlayer(
+                                    {{ player.id }},
+                                    '{{ player.name }}',
+                                    {{ player.number }},
+                                    '{{ player.position }}',
+                                    {{ player.age }},
+                                    {{ player.height }},
+                                    {{ player.weight }},
+                                    '{{ player.avatar }}'
+                                )">
+                                    <i class="bi bi-pencil"></i> 编辑
+                                </button>
+                                <a href="/player/delete/{{ player.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定删除球员{{ player.name }}吗？删除后相关训练记录也会被删除！')">
+                                    <i class="bi bi-trash"></i> 删除
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="11" class="text-center text-muted">暂无球员数据</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加球员模态框 -->
+    <div class="modal fade" id="addPlayerModal" tabindex="-1" aria-labelledby="addPlayerModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addPlayerModalLabel"><i class="bi bi-person-plus"></i> 添加新球员</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="add-player-form" action="/player/add" method="post">
+                    <div class="modal-body">
+                        <!-- 图片上传区域 -->
+                        <div class="text-center mb-4">
+                            <img id="add-avatar-preview" src="https://via.placeholder.com/100?text=无" class="avatar-preview mb-2">
+                            <div>
+                                <label for="add-avatar" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-upload"></i> 选择头像
+                                </label>
+                                <input type="file" id="add-avatar" name="avatar" accept="image/*" style="display: none;">
+                                <input type="hidden" id="add-avatar-filename" name="avatar_filename">
+                                <p class="text-muted small mt-1">支持png/jpg/jpeg/gif，最大5MB</p>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">球员姓名 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">球衣号码 <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="number" id="number" min="0" max="99" required>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">位置 <span class="text-danger">*</span></label>
+                                <select class="form-select" name="position" required>
+                                    <option value="后卫">后卫</option>
+                                    <option value="前锋">前锋</option>
+                                    <option value="中锋">中锋</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">年龄 <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="age" min="16" max="50" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">身高(m) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="height" step="0.01" min="1.6" max="2.3" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">体重(kg) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="weight" step="0.1" min="60" max="150" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑球员模态框 -->
+    <div class="modal fade" id="editPlayerModal" tabindex="-1" aria-labelledby="editPlayerModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editPlayerModalLabel"><i class="bi bi-pencil"></i> 编辑球员信息</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="edit-player-form" method="post">
+                    <input type="hidden" id="edit-player-id" name="player_id">
+                    <div class="modal-body">
+                        <!-- 图片上传区域 -->
+                        <div class="text-center mb-4">
+                            <img id="edit-avatar-preview" src="https://via.placeholder.com/100?text=无" class="avatar-preview mb-2">
+                            <div>
+                                <label for="edit-avatar" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-upload"></i> 更换头像
+                                </label>
+                                <input type="file" id="edit-avatar" name="avatar" accept="image/*" style="display: none;">
+                                <input type="hidden" id="edit-avatar-filename" name="avatar_filename">
+                                <p class="text-muted small mt-1">支持png/jpg/jpeg/gif，最大5MB</p>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">球员姓名 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit-name" name="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">球衣号码 <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="edit-number" name="number" min="0" max="99" required>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">位置 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="edit-position" name="position" required>
+                                    <option value="后卫">后卫</option>
+                                    <option value="前锋">前锋</option>
+                                    <option value="中锋">中锋</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">年龄 <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="edit-age" name="age" min="16" max="50" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">身高(m) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="edit-height" name="height" step="0.01" min="1.6" max="2.3" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">体重(kg) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="edit-weight" name="weight" step="0.1" min="60" max="150" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-warning">更新</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 篮球队管理系统{% endblock %}
+
+{% block content %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title">系统概览</h3>
+                    <div class="row">
+                        <div class="col-md-2">
+                            <div class="card text-center bg-primary text-white">
+                                <div class="card-body">
+                                    <h5 class="card-title">球员总数</h5>
+                                    <p class="display-4">{{ total_players }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center bg-success text-white">
+                                <div class="card-body">
+                                    <h5 class="card-title">训练计划</h5>
+                                    <p class="display-4">{{ total_plans }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center bg-info text-white">
+                                <div class="card-body">
+                                    <h5 class="card-title">训练记录</h5>
+                                    <p class="display-4">{{ total_records }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center bg-warning text-white">
+                                <div class="card-body">
+                                    <h5 class="card-title">平均评分</h5>
+                                    <p class="display-4">{{ avg_total_score }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center bg-danger text-white">
+                                <div class="card-body">
+                                    <h5 class="card-title">食物记录</h5>
+                                    <p class="display-4">{{ total_food_records }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最新训练记录 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-list-ol"></i> 最新训练记录</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>球员</th>
+                                    <th>计划</th>
+                                    <th>评分</th>
+                                    <th>时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in latest_records %}
+                                <tr>
+                                    <td>{{ record.player.name }}</td>
+                                    <td>{{ record.training_plan.title if record.training_plan else '无' }}</td>
+                                    <td>{{ record.score }}</td>
+                                    <td>{{ record.record_time.strftime('%Y-%m-%d') }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">暂无训练记录</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最新球员 -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> 最新加入球员</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>球衣号</th>
+                                    <th>姓名</th>
+                                    <th>位置</th>
+                                    <th>加入时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for player in latest_players %}
+                                <tr>
+                                    <td>{{ player.number }}</td>
+                                    <td>{{ player.name }}</td>
+                                    <td>{{ player.position }}</td>
+                                    <td>{{ player.join_date.strftime('%Y-%m-%d') }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">暂无球员</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最新训练计划 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-calendar-check"></i> 最新训练计划</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>标题</th>
+                                    <th>日期</th>
+                                    <th>创建时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for plan in latest_plans %}
+                                <tr>
+                                    <td>{{ plan.title }}</td>
+                                    <td>{{ plan.plan_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>{{ plan.create_time.strftime('%Y-%m-%d') }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">暂无训练计划</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最新食物记录 -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-egg-fried"></i> 最新食物记录</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>食物</th>
+                                    <th>热量(千卡)</th>
+                                    <th>重量(克)</th>
+                                    <th>记录时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for food in latest_food_records %}
+                                <tr>
+                                    <td>{{ food.food_name }}</td>
+                                    <td>{{ food.calories|round(2) }}</td>
+                                    <td>{{ food.weight|round(2) }}</td>
+                                    <td>{{ food.create_time.strftime('%Y-%m-%d') }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">暂无食物记录</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
